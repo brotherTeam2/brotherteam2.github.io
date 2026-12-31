@@ -1,27 +1,60 @@
-const $=s=>document.querySelector(s), canvas=$('canvas'), ctx=canvas.getContext('2d')
-function draw(){
- const w=canvas.width=canvas.clientWidth*2,h=canvas.height=canvas.clientHeight*2
- ctx.translate(w/2,h/2)
- for(let side of [-1,1]){
- const rgb=side<0?'60,229,199':'152,93,255', glow=ctx.createRadialGradient(side*w*.135,0,0,side*w*.135,0,h*.49)
- glow.addColorStop(0,'rgba('+rgb+',.29)');glow.addColorStop(1,'rgba('+rgb+',0)')
- ctx.fillStyle=glow;ctx.fillRect(-w/2,-h/2,w,h)
- for(let i=0;i<60;i++){
- const x=i*w/120, a=Math.pow(Math.sin(i*.27+side),4),m=Math.max(0,1-Math.abs(i-20)/40)
- const y=h*(.008+.23*m*m*(.25+a*.75)*(.6+.4*Math.sin(i*12.7+i*i)))
- ctx.fillStyle='rgba('+rgb+','+m*m*.9+')'
- ctx.beginPath();ctx.roundRect(x*side-3,-y,6,2*y,3);ctx.fill()
- }
- }
+const canvas = document.querySelector(".art canvas");
+const context = canvas.getContext("2d");
+const screenPreview = document.querySelector(".screen");
+const slideButtons = document.querySelectorAll("[data-slide]");
+const frameCount = 8;
+
+function drawWaveform() {
+  const width = canvas.clientWidth * 2;
+  const height = canvas.clientHeight * 2;
+  canvas.width = width;
+  canvas.height = height;
+  context.translate(width / 2, height / 2);
+
+  for (const side of [-1, 1]) {
+    const color = side < 0 ? "60,229,199" : "152,93,255";
+    const center = side * width * 0.135;
+    const glow = context.createRadialGradient(center, 0, 0, center, 0, height * 0.49);
+    glow.addColorStop(0, `rgba(${color},0.29)`);
+    glow.addColorStop(1, `rgba(${color},0)`);
+    context.fillStyle = glow;
+    context.fillRect(-width / 2, -height / 2, width, height);
+
+    for (let index = 0; index < 60; index++) {
+      const x = side * index * width / 120;
+      const intensity = (1 - Math.abs(index - 20) / 40) ** 2;
+      const wave = 0.25 + 0.75 * Math.sin(index * 0.27 + side) ** 4;
+      const variation = 0.6 + 0.4 * Math.sin(index * 12.7 + index ** 2);
+      const halfHeight = height * (0.008 + 0.23 * intensity * wave * variation);
+
+      context.fillStyle = `rgba(${color},${intensity * 0.9})`;
+      context.beginPath();
+      context.roundRect(x - 3, -halfHeight, 6, 2 * halfHeight, 3);
+      context.fill();
+    }
+  }
 }
-new ResizeObserver(draw).observe(canvas)
-const slides=document.querySelectorAll('[data-slide]')
-function show(button){
- const i=+button.dataset.slide
- $(".screen").dataset.view=i
- $('.screen').style.backgroundPosition=(i*100/7)+'% center'
- $('.screen').ariaLabel=button.ariaLabel
- slides.forEach(b=>b.setAttribute('aria-pressed',b.dataset.slide==i))
+
+function showSlide(button) {
+  const slide = button.dataset.slide;
+  const position = Number(slide) * 100 / (frameCount - 1);
+  screenPreview.dataset.view = slide;
+  screenPreview.style.backgroundPosition = `${position}% center`;
+  screenPreview.setAttribute("aria-label", button.getAttribute("aria-label"));
+
+  for (const control of slideButtons) {
+    control.setAttribute("aria-pressed", control.dataset.slide === slide);
+  }
 }
-slides.forEach(b=>b.onclick=()=>{show(b);if(b.classList.contains('card'))$('.art').scrollIntoView({block:'center'})})
-show(slides[0])
+
+for (const button of slideButtons) {
+  button.addEventListener("click", () => {
+    showSlide(button);
+    if (button.classList.contains("card")) {
+      document.querySelector(".art").scrollIntoView({ block: "center" });
+    }
+  });
+}
+
+showSlide(slideButtons[0]);
+new ResizeObserver(drawWaveform).observe(canvas);
